@@ -1,17 +1,19 @@
 import { Link, useParams } from 'react-router'
-import { useVendors } from '../hooks/useVendors.js'
+import { useVendor } from '../hooks/useVendor.js'
 import MenuList from '../components/MenuList.jsx'
 import SpecialBanner from '../components/SpecialBanner.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
 
 function VendorPage() {
     const { id } = useParams()
-    const { vendors, loading, error, reload } = useVendors()
+    return <VendorMenu key={id} id={id} />
+}
+
+function VendorMenu({ id }) {
+    const { vendor, menu, loading, error, reload } = useVendor(id)
 
     if (loading) return <Loading />
     if (error) return <ErrorMessage message={error} onRetry={reload} />
-
-    const vendor = vendors.find((v) => v.id === id)
 
     if (!vendor) {
         return (
@@ -23,7 +25,8 @@ function VendorPage() {
         )
     }
 
-    const special = vendor.menu.find((item) => item.special)
+    const items = menu.map((item) => ({ ...item, vendorName: vendor.name }))
+    const special = items.find((item) => item.special)
 
     return (
         <section>
@@ -31,7 +34,7 @@ function VendorPage() {
             <h2 className="section-title">Menu: {vendor.name}</h2>
             <p className="muted">{vendor.location} · {vendor.openHours}</p>
             {special && <SpecialBanner key={special.id} item={special} />}
-            <MenuList items={vendor.menu} />
+            <MenuList items={items} />
         </section>
     )
 }

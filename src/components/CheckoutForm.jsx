@@ -11,15 +11,15 @@ function validate(values) {
     
     if (!values.pickupTime) {
         errors.pickupTime = 'Choose a pickup time.'
-    } else if (values.pickupTime < '08:00' || values.pickupTime > '22:00') {
+    } else if (values.pickupTime < '07:00' || values.pickupTime > '22:00') {
         errors.pickupTime = 'Pickup must be between 07:00 and 22:00.'
     }
 
     return errors
 }
 
-function CheckoutForm({ onPlaceOrder }) {
-    const [values, setValues] = useState({ name: '', mahallah: '', pickupTime: '' })
+function CheckoutForm({ defaultName = '', onPlaceOrder, placing, error }) {
+    const [values, setValues] = useState({ name: defaultName, mahallah: '', pickupTime: '' })
     const [errors, setErrors] = useState({})
 
     // One handler for every input: the input's name matches a key in values.
@@ -67,7 +67,10 @@ function CheckoutForm({ onPlaceOrder }) {
             {errors.pickupTime && <p className="field-error">{errors.pickupTime}</p>}
             
             
-            <button type="submit" className="btn">Place order</button>
+            {error && <p className="field-error" role="alert">{error}</p>}
+            <button type="submit" className="btn" disabled={placing}>
+                {placing ? 'Placing order…' : 'Place order'}
+            </button>
         </form>
     )
 }
