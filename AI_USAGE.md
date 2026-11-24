@@ -33,4 +33,12 @@
     I asked how Firebase Auth remembers who is signed in after a refresh, how onAuthStateChanged updates AuthContext, and how a protected route sends someone to login and then back to the page they wanted.
 - What I kept, changed or rejected, and why:
     I kept the Firebase auth listener and the loading check so the app waits for Firebase before redirecting. I used the same return-to-page pattern for the daily special so guests can sign in and come straight back to the vendor menu.
-- One thing the AI got wrong and how I fixed it: 
+- One thing the AI got wrong and how I fixed it:
+
+## Week 6
+- Tool(s): ChatGPT
+- What I asked for:
+    I asked how Firestore listeners update the menu and Orders page without a refresh, how one checkout can create an order for each vendor, and how the daily-special countdown reads its end time from Firestore.
+- What I kept, changed or rejected, and why:
+    I kept the onSnapshot listeners so changes in Firestore appear in the app automatically. I also kept the batch write because orders from the same checkout should all be saved together. For the daily special, I used the Firestore specialEndsAt timestamp so I can change the end time in the console and see the countdown update live.
+- One thing the AI got wrong and how I fixed it:
