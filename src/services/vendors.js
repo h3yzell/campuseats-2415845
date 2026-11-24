@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, onSnapshot, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, onSnapshot, Timestamp, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase.js'
 
 function readDocument(snapshot) {
@@ -42,11 +42,16 @@ export async function loadLegacyCartVendors() {
 }
 
 export async function seedDemoData(vendors) {
+    const malaysiaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' })
+        .format(new Date())
     const batch = writeBatch(db)
 
     for (const { id, menu, ...vendor } of vendors) {
         batch.set(doc(db, 'vendors', id), vendor)
-        for (const { id: itemId, ...item } of menu) {
+        for (const { id: itemId, specialEndsAt, ...item } of menu) {
+            if (specialEndsAt) {
+                item.specialEndsAt = Timestamp.fromDate(new Date(`${malaysiaDate}T${specialEndsAt}:00+08:00`))
+            }
             batch.set(doc(db, 'vendors', id, 'menu', itemId), item)
         }
     }

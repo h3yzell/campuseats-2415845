@@ -3,13 +3,6 @@ import { Link, useLocation } from 'react-router'
 import { useCart } from '../hooks/useCart.js'
 import { useAuth } from '../hooks/useAuth.js'
 
-function todayAt(time) {
-    const [hours, minutes] = time.split(':').map(Number)
-    const end = new Date()
-    end.setHours(hours, minutes, 0, 0)
-    return end
-}
-
 function formatTime(ms) {
     const total = Math.floor(ms / 1000)
     const h = String(Math.floor(total / 3600)).padStart(2, '0')
@@ -47,7 +40,8 @@ function MemberSpecial({ item, name }) {
         return () => clearInterval(id)
     }, [])
 
-    const msLeft = todayAt(item.specialEndsAt) - now
+    const endsAt = item.specialEndsAt?.toMillis?.() ?? 0
+    const msLeft = endsAt - now
     const ended = msLeft <= 0
 
     return (
