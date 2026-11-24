@@ -26,3 +26,11 @@
 - What I kept, changed or rejected, and why: 
     I kept the suggested structure and fit it to my app. 
 - One thing the AI got wrong and how I fixed it: -
+
+## Week 5
+- Tool(s): ChatGPT
+- What I asked for:
+    I asked how Firebase Auth remembers who is signed in after a refresh, how onAuthStateChanged updates AuthContext, and how a protected route sends someone to login and then back to the page they wanted.
+- What I kept, changed or rejected, and why:
+    I kept the Firebase auth listener and the loading check so the app waits for Firebase before redirecting. I used the same return-to-page pattern for the daily special so guests can sign in and come straight back to the vendor menu.
+- One thing the AI got wrong and how I fixed it: 
