@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 
@@ -8,35 +9,35 @@ function matchesItem(line, item) {
 export function CartProvider({ children }) {
     const [cart, setCart] = useLocalStorage('campuseats-cart', [])
 
-    const count = cart.reduce((sum, line) => sum + line.qty, 0)
-    const total = cart.reduce((sum, line) => sum + line.qty * line.item.price, 0)
-
-    function addToCart(item){
+    // useCallback: the SAME function every render, so memo(MenuItemCard) can skip work.
+    const addToCart = useCallback((item) => {
         setCart((prev) => {
-            const exists = prev.some((line) => matchesItem(line, item))
-            if (exists) {
-                return prev.map((line) =>
-                matchesItem(line, item) ? { ...line, qty: line.qty + 1 } : line)
-            }
+            const existing = prev.find((line) => matchesItem(line, item))
+            if (existing) return prev.map((line) => (matchesItem(line, item) ? { ...line, qty: line.qty + 1 } : line))
             return [...prev, { item, qty: 1 }]
         })
-    }
+    }, [setCart])
 
-    function changeQty(item, delta){
+    const changeQty = useCallback((item, delta) => {
         setCart((prev) => prev
-            .map((line) => matchesItem(line, item) ? { ...line, qty: line.qty + delta } : line)
+            .map((line) => (matchesItem(line, item) ? { ...line, qty: line.qty + delta } : line))
             .filter((line) => line.qty > 0))
-    }
+    }, [setCart])
 
-    function removeFromCart(item){
+    const removeFromCart = useCallback((item) => {
         setCart((prev) => prev.filter((line) => !matchesItem(line, item)))
-    }
+    }, [setCart])
 
-    function clearCart(){
+    const clearCart = useCallback(() => {
         setCart([])
-    }
+    }, [setCart])
 
-    const value = { cart, count, total, addToCart, changeQty, removeFromCart, clearCart }
+    // useMemo: a new value object only when the cart changes.
+    const value = useMemo(() => {
+        const count = cart.reduce((sum, line) => sum + line.qty, 0)
+        const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0)
+        return { cart, count, total, addToCart, changeQty, removeFromCart, clearCart }
+    }, [cart, addToCart, changeQty, removeFromCart, clearCart])
 
-    return <CartContext value={value}>{children}</CartContext>
+    return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

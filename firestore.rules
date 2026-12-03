@@ -30,6 +30,7 @@ service cloud.firestore {
 
       match /menu/{itemId} {
         allow read: if true;
+        // Menu writes, including the daily special and its end time, require ownership or admin access.
         allow write: if isAdmin() || (signedIn() && vendorOwner(vendorId) == request.auth.uid);
       }
     }
