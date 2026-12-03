@@ -50,3 +50,12 @@
 - What I kept, changed or rejected, and why:
     Turns out that I did not publish firestore rules in firestore, so I publish it then it worked fine. 
 - One thing the AI got wrong and how I fixed it:
+
+## Week 8
+- Tool(s): ChatGPT
+- What I asked for:
+    When I add one cake to my cart, the number in the header changes. Why would React draw the other menu cards again if they still look the same? I also wondered how I could test the last few seconds of the daily special without waiting for the timer every time.
+- What I kept, changed or rejected, and why:
+    I kept memo on the menu cards and useCallback on the cart function so React can skip drawing cards that did not change. For the countdown, I moved the time calculation into its own file. I used a fake clock in the tests so I could check the last few seconds and the exact time the offer ends.
+- One thing the AI got wrong and how I fixed it:
+    The first cart example matched items using only the item ID. Two shops can have the same item ID, so I kept the shop ID in the check too.
