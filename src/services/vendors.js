@@ -1,17 +1,52 @@
-import { collection, doc, getDocs, onSnapshot, Timestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, onSnapshot, query, where, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, getDocs, Timestamp } from 'firebase/firestore'
 import { db } from '../firebase.js'
+
+const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))
 
 function readDocument(snapshot) {
     return { ...snapshot.data(), id: snapshot.id }
 }
 
+// Students only see approved stalls (and the rules only allow that query).
 export function subscribeToVendors(onData, onError) {
-    return onSnapshot(
-        collection(db, 'vendors'),
-        (snapshot) => onData(snapshot.docs.map(readDocument)),
-        onError,
-    )
+    const q = query(collection(db, 'vendors'), where('approved', '==', true))
+    return onSnapshot(q, (s) => onData(list(s)), onError)
 }
+
+export function subscribeToMyVendor(uid, onData, onError) {
+    const q = query(collection(db, 'vendors'), where('ownerUid', '==', uid))
+    return onSnapshot(q, (s) => onData(list(s)[0] ?? null), onError)
+}
+
+export function subscribeToPendingVendors(onData, onError) {
+    const q = query(collection(db, 'vendors'), where('approved', '==', false))
+    return onSnapshot(q, (s) => onData(list(s)), onError)
+}
+
+export function applyAsVendor(user, { name, location, openHours }) {
+    return addDoc(collection(db, 'vendors'), {
+        name, location, openHours, isOpen: false,
+        approved: false, ownerUid: user.uid, createdAt: serverTimestamp(),
+    })
+}
+
+// Approve the stall AND make its owner a vendor: both or neither.
+export async function approveVendor(vendor) {
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'vendors', vendor.id), { approved: true })
+    batch.update(doc(db, 'users', vendor.ownerUid), { role: 'vendor' })
+    await batch.commit()
+}
+
+export const setVendorOpen = (vendorId, isOpen) => updateDoc(doc(db, 'vendors', vendorId), { isOpen })
+
+export async function addMenuItem(vendorId, item) {
+    const ref = doc(collection(db, 'vendors', vendorId, 'menu'))
+    await setDoc(ref, { ...item, photoUrl: item.photoUrl || null, available: true })
+}
+export const setItemAvailable = (vendorId, itemId, available) =>
+    updateDoc(doc(db, 'vendors', vendorId, 'menu', itemId), { available })
+export const deleteMenuItem = (vendorId, itemId) => deleteDoc(doc(db, 'vendors', vendorId, 'menu', itemId))
 
 export function subscribeToVendor(vendorId, onData, onError) {
     return onSnapshot(
@@ -30,12 +65,13 @@ export function subscribeToMenu(vendorId, onData, onError) {
 }
 
 export async function loadLegacyCartVendors() {
-    const vendors = await getDocs(collection(db, 'vendors'))
-    const menus = await Promise.all(vendors.docs.map(async (vendor) => {
+    const snapshot = await getDocs(query(collection(db, 'vendors'), where('approved', '==', true)))
+    const menus = await Promise.all(snapshot.docs.map(async (vendor) => {
         const menu = await getDocs(collection(vendor.ref, 'menu'))
         return menu.docs.map((item) => [item.id, {
             vendorId: vendor.id,
             vendorName: vendor.data().name,
+            vendorOwnerUid: vendor.data().ownerUid ?? null,
         }])
     }))
     return new Map(menus.flat())
@@ -47,7 +83,7 @@ export async function seedDemoData(vendors) {
     const batch = writeBatch(db)
 
     for (const { id, menu, ...vendor } of vendors) {
-        batch.set(doc(db, 'vendors', id), vendor)
+        batch.set(doc(db, 'vendors', id), { ...vendor, approved: true, ownerUid: null })
         for (const { id: itemId, specialEndsAt, ...item } of menu) {
             if (specialEndsAt) {
                 item.specialEndsAt = Timestamp.fromDate(new Date(`${malaysiaDate}T${specialEndsAt}:00+08:00`))

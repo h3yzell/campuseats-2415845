@@ -25,7 +25,7 @@ function VendorMenu({ id }) {
         )
     }
 
-    const items = menu.map((item) => ({ ...item, vendorName: vendor.name }))
+    const items = menu.map((item) => ({ ...item, vendorName: vendor.name, vendorOwnerUid: vendor.ownerUid ?? null }))
     const special = items.find((item) => item.special)
 
     return (

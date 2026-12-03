@@ -1,9 +1,11 @@
 import {
-    collection, deleteDoc, doc, onSnapshot, query, serverTimestamp,
+    collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp,
     updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase.js'
 import { loadLegacyCartVendors } from './vendors.js'
+
+export const STATUSES = ['Received', 'Preparing', 'Ready', 'Collected']
 
 export async function placeOrders(user, cart, details) {
     const legacyVendors = cart.some(({ item }) => !item.vendorId)
@@ -15,14 +17,20 @@ export async function placeOrders(user, cart, details) {
         if (!vendor) {
             throw new Error(`Remove "${item.name}" from your cart and add it again from the menu.`)
         }
-        const { vendorId, vendorName } = vendor
-        if (!byVendor.has(vendorId)) byVendor.set(vendorId, { vendorName, items: [] })
+        const { vendorId, vendorName, vendorOwnerUid } = vendor
+        if (!byVendor.has(vendorId)) byVendor.set(vendorId, { vendorName, vendorOwnerUid, items: [] })
         byVendor.get(vendorId).items.push({ itemId: item.id, name: item.name, price: item.price, qty })
     }
 
     const batch = writeBatch(db)
     const orders = collection(db, 'orders')
-    for (const [vendorId, { vendorName, items }] of byVendor) {
+    for (const [vendorId, group] of byVendor) {
+        const { vendorName, items } = group
+        let { vendorOwnerUid } = group
+        if (vendorOwnerUid === undefined) {
+            const vendor = await getDoc(doc(db, 'vendors', vendorId))
+            vendorOwnerUid = vendor.data()?.ownerUid ?? null
+        }
         batch.set(doc(orders), {
             studentUid: user.uid,
             studentName: details.name,
@@ -30,6 +38,7 @@ export async function placeOrders(user, cart, details) {
             pickupTime: details.pickupTime,
             vendorId,
             vendorName,
+            vendorOwnerUid,
             items,
             total: items.reduce((sum, item) => sum + item.price * item.qty, 0),
             status: 'Received',
@@ -50,6 +59,13 @@ export function subscribeToMyOrders(uid, onData, onError) {
         onData(orders)
     }, onError)
 }
+
+export function subscribeToVendorOrders(ownerUid, onData, onError) {
+  const q = query(collection(db, 'orders'), where('vendorOwnerUid', '==', ownerUid))
+  return onSnapshot(q, (s) => onData(s.docs.map((d) => ({ id: d.id, ...d.data() }))), onError)
+}
+
+export const updateOrderStatus = (orderId, status) => updateDoc(doc(db, 'orders', orderId), { status })
 
 export function changePickupTime(orderId, pickupTime) {
     return updateDoc(doc(db, 'orders', orderId), { pickupTime })
