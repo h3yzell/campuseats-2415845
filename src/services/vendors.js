@@ -1,7 +1,8 @@
-import { collection, doc, onSnapshot, query, where, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, getDocs, Timestamp } from 'firebase/firestore'
+import { collection, doc, onSnapshot, query, where, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, serverTimestamp, getDocs, Timestamp } from 'firebase/firestore'
 import { db } from '../firebase.js'
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))
+const malaysiaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' })
 
 function readDocument(snapshot) {
     return { ...snapshot.data(), id: snapshot.id }
@@ -48,6 +49,33 @@ export const setItemAvailable = (vendorId, itemId, available) =>
     updateDoc(doc(db, 'vendors', vendorId, 'menu', itemId), { available })
 export const deleteMenuItem = (vendorId, itemId) => deleteDoc(doc(db, 'vendors', vendorId, 'menu', itemId))
 
+export async function setDailySpecial(vendorId, itemId, endTime, previousSpecialIds) {
+    const now = new Date()
+    const endsAt = new Date(`${malaysiaDate.format(now)}T${endTime}:00+08:00`)
+    if (!(endsAt > now)) throw new Error('Choose an end time later today in Malaysia.')
+
+    const vendorRef = doc(db, 'vendors', vendorId)
+    const menu = collection(vendorRef, 'menu')
+    await runTransaction(db, async (transaction) => {
+        const vendor = await transaction.get(vendorRef)
+        const oldSpecialIds = new Set(previousSpecialIds)
+        const currentItemId = vendor.data()?.dailySpecialItemId
+        if (currentItemId) oldSpecialIds.add(currentItemId)
+        oldSpecialIds.delete(itemId)
+
+        const oldSpecials = await Promise.all(
+            [...oldSpecialIds].map((id) => transaction.get(doc(menu, id))),
+        )
+        for (const oldSpecial of oldSpecials) {
+            if (oldSpecial.exists()) {
+                transaction.update(oldSpecial.ref, { special: false, specialEndsAt: null })
+            }
+        }
+        transaction.update(doc(menu, itemId), { special: true, specialEndsAt: Timestamp.fromDate(endsAt) })
+        transaction.update(vendorRef, { dailySpecialItemId: itemId })
+    })
+}
+
 export function subscribeToVendor(vendorId, onData, onError) {
     return onSnapshot(
         doc(db, 'vendors', vendorId),
@@ -78,15 +106,14 @@ export async function loadLegacyCartVendors() {
 }
 
 export async function seedDemoData(vendors) {
-    const malaysiaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' })
-        .format(new Date())
+    const today = malaysiaDate.format(new Date())
     const batch = writeBatch(db)
 
     for (const { id, menu, ...vendor } of vendors) {
         batch.set(doc(db, 'vendors', id), { ...vendor, approved: true, ownerUid: null })
         for (const { id: itemId, specialEndsAt, ...item } of menu) {
             if (specialEndsAt) {
-                item.specialEndsAt = Timestamp.fromDate(new Date(`${malaysiaDate}T${specialEndsAt}:00+08:00`))
+                item.specialEndsAt = Timestamp.fromDate(new Date(`${today}T${specialEndsAt}:00+08:00`))
             }
             batch.set(doc(db, 'vendors', id, 'menu', itemId), item)
         }
