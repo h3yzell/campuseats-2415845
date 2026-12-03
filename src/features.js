@@ -1,0 +1,10 @@
+export function formatSpecialCountdown(endsAt, now) {
+    const msLeft = endsAt - now
+    if (msLeft <= 0) return null
+
+    const total = Math.floor(msLeft / 1000)
+    const hours = String(Math.floor(total / 3600)).padStart(2, '0')
+    const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
+    const seconds = String(total % 60).padStart(2, '0')
+    return `${hours}:${minutes}:${seconds}`
+}
