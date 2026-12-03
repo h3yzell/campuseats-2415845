@@ -28,3 +28,25 @@ I used a top-level orders collection so I can fetch all of a student's orders wi
 3. Where does my daily special store and read its data?
 
 My daily special is Amiette's Basque Burnt Cheesecake, stored at vendors/2415845-amiette/menu/2415845-m7. The document uses special: true to mark the item and the Firestore timestamp specialEndsAt to store when the offer ends. useVendor gets live menu data through subscribeToMenu, so editing specialEndsAt in Firestore gives the banner a new value. The line "const endsAt = item.specialEndsAt?.toMillis?.() ?? 0" in src/components/SpecialBanner.jsx reads that timestamp and converts it to milliseconds. The banner subtracts the current time from that value and updates the countdown every second for signed-in users.
+
+# Week 7 reflection
+
+1. What does one of my Firestore rules do?
+
+match /menu/{itemId} {
+  allow read: if true;
+  allow write: if isAdmin() || (signedIn() && vendorOwner(vendorId) == request.auth.uid);
+}
+
+The first line picks the menu items in a shop. The read line lets anyone see the menu. The write line lets an admin change the menu. A shop owner can also change it if they sign in and their user ID matches the shop owner's ID. Firestore blocks everyone else from changing it.
+
+2. Who can read and write users, vendors, menu and orders?
+
+- **Guest** — I can see approved shops and read menus.
+- **Student** — I can see what a guest sees, make and read my own profile, and edit it if I keep the same role. I can apply for a shop and see my application. I can place and read my own orders, and I can change the pickup time or cancel while an order is Received.
+- **Vendor** — I can still use my own profile and place orders. I can see and edit my shop, but only an admin can change its owner or approve it. I can change my menu, read orders for my shop and update their status.
+- **Admin** — I can read, edit or delete any profile. I can see, add, edit or delete shops, approve applications, change menus and read all orders.
+
+3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price?
+
+When I hide a button in React, it only changes what the student sees. The student can still try to send a price change to Firestore. Firestore checks who sent the request before it saves the change. The menu rule blocks the student if they do not own the shop and are not an admin.

@@ -42,3 +42,11 @@
 - What I kept, changed or rejected, and why:
     I kept the onSnapshot listeners so changes in Firestore appear in the app automatically. I also kept the batch write because orders from the same checkout should all be saved together. For the daily special, I used the Firestore specialEndsAt timestamp so I can change the end time in the console and see the countdown update live.
 - One thing the AI got wrong and how I fixed it:
+
+## Week 7
+- Tool(s): ChatGPT 
+- What I asked for:
+    I asked why the users collection did not show up after I logged in. I also asked how to use Rules Playground for my screenshots.
+- What I kept, changed or rejected, and why:
+    Turns out that I did not publish firestore rules in firestore, so I publish it then it worked fine. 
+- One thing the AI got wrong and how I fixed it:
